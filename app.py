@@ -1,5 +1,6 @@
 from flask import Flask, jsonify, request
 import inventory_data
+import api_helpers
 
 app = Flask(__name__)
 
@@ -147,6 +148,23 @@ def delete_item(item_id):
     if not success:
         return error_response(f"Inventory item with ID {item_id} not found.", 404)
     return jsonify({"message": f"Inventory item with ID {item_id} has been deleted."}), 200
+
+@app.route("/external/product/<barcode>", methods=["GET"])
+def get_external_product(barcode):
+    """Fetches product from OpenFoodFacts by barcode."""
+    product = api_helpers.fetch_product_by_barcode(barcode)
+    if not product:
+        return error_response(f"Product with barcode {barcode} not found on OpenFoodFacts.", 404)
+    return jsonify(product), 200
+
+@app.route("/external/search", methods=["GET"])
+def search_external_products():
+    """Searches products on OpenFoodFacts by name query."""
+    query = request.args.get("q", "").strip()
+    if not query:
+        return error_response("Query parameter 'q' is required for product search.", 400)
+    products = api_helpers.search_products_by_name(query)
+    return jsonify(products), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
